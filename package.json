@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:signals": "node --test signal-engine/test/*.test.js",
+    "signals": "node signal-engine/cli.js"
   },
   "dependencies": {
     "react": "^18.2.0",

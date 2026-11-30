@@ -1,0 +1,75 @@
+{
+  "_note": "DATOS FICTICIOS de prueba. Dominios example.* reservados (RFC 2606). No son leads reales.",
+  "signals": [
+    {
+      "id": "ex-1",
+      "type": "seeking_construction_financing",
+      "author_relation": "self",
+      "entity": { "name": "Ejemplo Builders LLC", "kind": "developer", "domain": "example.com", "profile_url": "https://forum.example.org/u/ejemplo-builders" },
+      "contact": { "person": "Contacto Ficticio", "email": "info@example.com", "email_verified": true },
+      "deal": { "product": "construction", "loan_amount": 1200000, "ltc": 0.78, "ltarv": 0.6, "fico": 720, "property_type": "sfr" },
+      "location": { "state": "FL", "county": "Miami-Dade", "city": "Miami" },
+      "provenance": {
+        "deal.product": { "kind": "stated" },
+        "deal.loan_amount": { "kind": "stated" },
+        "deal.ltc": { "kind": "derived", "formula": "loan_amount / (land + hard costs) declarados en el post" },
+        "deal.ltarv": { "kind": "derived", "formula": "loan_amount / ARV declarado" },
+        "deal.fico": { "kind": "stated" },
+        "deal.property_type": { "kind": "stated" },
+        "contact.person": { "kind": "stated" },
+        "contact.email": { "kind": "provider", "provider": "enrichment-ejemplo" }
+      },
+      "source": {
+        "provider": "manual",
+        "url": "https://forum.example.org/t/12345",
+        "published_at": "2026-11-25T14:00:00Z",
+        "retrieved_at": "2026-11-29T10:00:00Z",
+        "raw_text": "We are looking for a construction loan of $1.2M for a ground-up SFR in Miami. FICO 720, land owned free and clear."
+      },
+      "evidence": { "quote": "We are looking for a construction loan of $1.2M for a ground-up SFR in Miami." }
+    },
+    {
+      "id": "ex-2",
+      "type": "building_permit",
+      "author_relation": "third_party",
+      "entity": { "name": "Ejemplo Builders LLC", "kind": "developer", "domain": "example.com" },
+      "location": { "state": "FL", "county": "Miami-Dade" },
+      "source": {
+        "provider": "manual",
+        "url": "https://permits.example.net/record/BP-0001",
+        "published_at": "2026-11-10T00:00:00Z",
+        "retrieved_at": "2026-11-29T10:00:00Z"
+      },
+      "evidence": { "quote": "New construction building permit issued for single family residence." }
+    },
+    {
+      "id": "ex-3",
+      "type": "loan_maturity",
+      "author_relation": "third_party",
+      "entity": { "name": "Ejemplo Holdings Inc", "kind": "property_owner" },
+      "deal": { "loan_amount": 3500000, "property_type": "multifamily", "units": 24 },
+      "location": { "state": "FL", "county": "Broward" },
+      "provenance": { "deal.loan_amount": { "kind": "public_record" }, "deal.property_type": { "kind": "public_record" }, "deal.units": { "kind": "public_record" } },
+      "event_date": "2027-04-01",
+      "source": { "provider": "manual", "url": "https://records.example.net/doc/OR-99", "retrieved_at": "2026-11-29T10:00:00Z" },
+      "evidence": { "quote": "Mortgage in the original amount of $3,500,000 maturing April 1, 2027." }
+    },
+    {
+      "id": "ex-4",
+      "type": "seeking_fix_and_flip",
+      "author_relation": "self",
+      "entity": { "name": "Ejemplo Flips Texas", "kind": "investor", "profile_url": "https://social.example.org/p/987" },
+      "location": { "state": "TX" },
+      "source": { "provider": "manual", "url": "https://social.example.org/p/987", "published_at": "2026-11-28T00:00:00Z", "retrieved_at": "2026-11-29T10:00:00Z" },
+      "evidence": { "quote": "Looking for a fix and flip lender for a deal in Houston, closing in 3 weeks." }
+    },
+    {
+      "id": "ex-5-sin-fuente",
+      "type": "seeking_bridge_loan",
+      "author_relation": "self",
+      "entity": { "name": "Sin Fuente SA" },
+      "source": { "provider": "manual", "retrieved_at": "2026-11-29T10:00:00Z" },
+      "evidence": { "quote": "Need a bridge loan asap for an acquisition." }
+    }
+  ]
+}
