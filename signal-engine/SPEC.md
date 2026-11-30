@@ -1,6 +1,6 @@
-# Delta AI Signal Engine y Lead Scoring — especificación v1.0.0
+# Delta AI Signal Engine y Lead Scoring — especificación v1.1.0
 
-Estado: **implementado y testeado localmente** (30 tests). **No está en producción**: no hay proveedor de datos conectado todavía, la matriz de Delta es provisoria (13 discrepancias pendientes de Franco) y los programas de lenders usan un seed hasta cargar `lenders.json`.
+Estado: **implementado y testeado localmente** (31 tests). **No está en producción**: no hay proveedor de datos conectado todavía y los programas de lenders usan un seed hasta cargar `lenders.json`. La matriz de Delta ya tiene las decisiones de Franco del 30/11/2026 (v1.1.0).
 
 **Encaje con lo existente:** el artifact "Delta Bridge Origination" ya es el CRM/UI de originación (colecciones leads, signals, channels, initiatives, runs, loans) y su score hoy se carga a mano o lo pone el agente semanal sin desglose. Este motor no lo reemplaza: es el cálculo explicable que ese agente corre antes de escribir en `signals` (ver §9). Deal Command (este repo) sigue siendo la app de facturación y pipeline.
 
@@ -61,9 +61,9 @@ Mantengo tus ponderaciones como base. Lo que cambié es **cómo se gana cada pun
 |---|---|---|
 | Intención real | 35 | fuerza del tipo × quién lo escribió (self 1.0, agent 0.9, tercero 0.7). Inferidas con tope de 75% (≈26 pts). +10% por cada fuente independiente adicional (dominio distinto), máx. +20%. |
 | Lending criteria | 25 | match contra el **box directo de Delta** (lending-matrix) y **cada programa** de lenders: califica en el box directo o en un lender con relación activa (Alto, RCN, Roc) 25 · califica 22 · revisar 14 · revisar sin números 9 · sin credit box 6 · no califica 0 (con el límite que rompe y el programa más cercano). |
-| Ubicación | 15 | Florida 15. Fuera de Florida según el modo (ver decisión abierta). Desconocida 0. |
+| Ubicación | 15 | Florida 15. Otro estado donde opera al menos un lender partner documentado 8 (decisión de Franco: `florida_plus`); sin lender partner 0. Desconocida 0. Modos `florida_only` y `national` quedan disponibles por config. |
 | Timing | 10 | señales de publicación: decaimiento exponencial con vida media por tipo (14–90 días). Vencimientos: ventana a futuro alineada con el ICP (0–6 meses = 10; 6–12 = 7; 12–24 = 4; vencido hace <3 meses = 5, posible rescue). |
-| Tamaño | 10 | banda sobre loan amount alineada con el ICP: <75K 1 · 75–300K 5 · 300K–5M 10 · 5–30M 8 · >30M 3. Sin monto: 3. Si solo hay costo o precio, se estima y se marca "estimado" (nunca se usa para criterios). |
+| Tamaño | 10 | banda sobre loan amount alineada con el ICP: <75K 1 · 75–500K 5 · 500K–5M 10 · 5–30M 8 · >30M 3 (mínimo directo $500K, decisión de Franco). Sin monto: 3. Si solo hay costo o precio, se estima y se marca "estimado" (nunca se usa para criterios). |
 | Contacto | 5 | canal verificado 5 · email/teléfono sin verificar 4 · persona con perfil 3 · solo empresa 2 · anónimo 1. |
 
 **Gates y topes** (se muestran con su motivo):
@@ -100,7 +100,7 @@ Interfaz común: `{ name, kind: "signals"|"market_intel", fetchRaw(query, ctx), 
 
 ## 8. Criterios (`criteria/`)
 
-- `lending-matrix.js`: box directo de Delta desde `lending-matrix.json` de la auditoría (copia en `criteria-data/lending-matrix.2026-11-30.json`): bridge purchase/refi 70% LTV, cash-out 65%, land 60%, fix & flip 70% ARV, construcción 75% LTC / 65% as-complete, solo FL, LLC/corp, non-owner-occupied; $300K es alerta ("revisar"), no exclusión. Incluye Alto construcción 85% LTC / 70% LTARV. Todo marcado `provisional`.
+- `lending-matrix.js`: box directo de Delta desde `lending-matrix.json` de la auditoría Versión aprobada por Franco el 30/11/2026: `criteria-data/lending-matrix.2026-11-30-approved.json` (default del CLI). Box directo: bridge purchase/refi 70% LTV, cash-out 65%, land 60%, fix & flip 70% ARV, construcción 75% LTC / 65% as-complete, mínimo $500K (debajo no entra al box directo, pero puede calificar vía lender), solo FL, LLC/corp, owner-occupied excluido. Más leverage solo vía Alto (construcción 85% LTC / 70% LTARV). Pricing, plazo 12–36 meses, prepago y fees quedan en el JSON como referencia; no entran al score. La versión provisoria (`lending-matrix.2026-11-30.json`) se conserva para auditar scores viejos.
 - `lenders-json.js`: adaptador de `lenders.json` (fuente de verdad). El esquema real todavía no se verificó: el mapeo es defensivo, aplica los límites de Florida si el programa los publica y reporta campos no reconocidos.
 - `seed-programs.js`: **provisorio**, tomado del índice de la skill de lender programs (24/11/2026). Solo límites publicados; el resto `null`. Un programa sin leverage publicado nunca pasa de "revisar".
 
@@ -132,11 +132,9 @@ npm run signals -- score señales.json --lenders lenders.json --json
 
 ## 11. Pendiente
 
-- Franco resuelve las 13 discrepancias de la matriz → regenerar `lending-matrix.json` y subir `SCORING_VERSION`.
 - Cargar `lenders.json` real y revisar el informe de campos sin mapear.
 - Que el agente semanal del artifact use este motor y que el artifact muestre el desglose (hoy solo muestra el número).
 - Arreglar la fuente `miami_dade_sales` del agente (última corrida 16/11 falló con API 400 en `outFields`).
 - Implementar el adaptador del proveedor elegido (Monid u otro) cuando esté evaluado.
-- Confirmar el sweet spot de tamaño (depende de la decisión `min_loan`).
-- Decidir el tratamiento fuera de Florida (pregunta abierta a Franco; default `florida_only`).
+- Validar con resultados reales si $500K–5M es el sweet spot (calibración).
 - Juntar ≥20 resultados para la primera calibración.

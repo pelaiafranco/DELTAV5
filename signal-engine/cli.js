@@ -27,7 +27,7 @@ if (!cmd || !signalsPath) {
 }
 
 const notes = [];
-const matrixPath = flag("--matrix") ?? fileURLToPath(new URL("./criteria-data/lending-matrix.2026-11-30.json", import.meta.url));
+const matrixPath = flag("--matrix") ?? fileURLToPath(new URL("./criteria-data/lending-matrix.2026-11-30-approved.json", import.meta.url));
 const matrix = readJson(matrixPath);
 let programs = programsFromLendingMatrix(matrix);
 notes.push(`Box directo: ${matrixPath.split("/").pop()} (${matrix.status ?? "sin estado"})`);

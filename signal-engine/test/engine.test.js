@@ -166,8 +166,18 @@ test("vencimiento a 4 meses (ventana 0–6 del ICP) recibe timing completo", () 
   assert.equal(s.factors.find((f) => f.key === "timing").points, 10);
 });
 
-test("fuera de Florida: tope Monitoring en modo florida_only; sin tope en national", () => {
+test("fuera de Florida: por defecto (florida_plus) suma si opera un lender partner documentado", () => {
   const s = scoreLead(leadFrom([sample[3]]), { programs: SEED_PROGRAMS, now: NOW });
+  const g = s.factors.find((f) => f.key === "geography");
+  assert.equal(g.points, 8);
+  assert.match(g.reason, /lender partner documentado/);
+  assert.equal(s.caps.length, 0);
+  const onlyWeb = SEED_PROGRAMS.filter((p) => !p.validated);
+  assert.equal(scoreLead(leadFrom([sample[3]]), { programs: onlyWeb, now: NOW }).factors.find((f) => f.key === "geography").points, 0);
+});
+
+test("fuera de Florida: tope Monitoring en modo florida_only; sin tope en national", () => {
+  const s = scoreLead(leadFrom([sample[3]]), { programs: SEED_PROGRAMS, now: NOW, config: mergeConfig({ geography: { mode: "florida_only" } }) });
   assert.equal(s.factors.find((f) => f.key === "geography").points, 0);
   assert.ok(s.total <= 59);
   const n = scoreLead(leadFrom([sample[3]]), { programs: SEED_PROGRAMS, now: NOW, config: mergeConfig({ geography: { mode: "national" } }) });
@@ -247,27 +257,32 @@ test("calibración no sugiere cambios con muestra chica", () => {
 // ───── Matriz de Delta (auditoría) + artifact de originación + licencias ─────
 import { programsFromLendingMatrix, originationWrites } from "../src/index.js";
 import { MONID_LICENSE } from "../src/providers/monid.js";
-const MATRIX = JSON.parse(readFileSync(new URL("../criteria-data/lending-matrix.2026-11-30.json", import.meta.url), "utf8"));
+const MATRIX = JSON.parse(readFileSync(new URL("../criteria-data/lending-matrix.2026-11-30-approved.json", import.meta.url), "utf8"));
+const MATRIX_PROVISIONAL = JSON.parse(readFileSync(new URL("../criteria-data/lending-matrix.2026-11-30.json", import.meta.url), "utf8"));
 const MATRIX_PROGRAMS = programsFromLendingMatrix(MATRIX);
 const ALL = [...MATRIX_PROGRAMS, ...SEED_PROGRAMS];
 
-test("matriz de Delta: programas directos provisorios con límites conservadores", () => {
+test("matriz aprobada por Franco: 75% LTC / 65% as-complete directo, 85/70 vía Alto, mínimo $500K", () => {
   const constr = MATRIX_PROGRAMS.find((p) => p.lender.startsWith("Delta") && p.program === "Construction");
   assert.equal(constr.max_ltc, 0.75);
-  assert.equal(constr.provisional, true);
+  assert.equal(constr.max_ltarv, 0.65);
+  assert.equal(constr.loan_min, 500_000);
+  assert.equal(constr.provisional, false);
+  assert.equal(MATRIX_PROGRAMS.find((p) => p.program === "Land").max_ltv, 0.6);
+  assert.equal(programsFromLendingMatrix(MATRIX_PROVISIONAL)[0].provisional, true);
   assert.deepEqual(constr.states, ["FL"]);
   const alto = MATRIX_PROGRAMS.find((p) => p.lender === "Alto Capital");
   assert.equal(alto.max_ltc, 0.85);
 });
 
-test("box directo gana sobre lenders y el motivo avisa que la matriz es provisoria", () => {
+test("box directo gana sobre lenders", () => {
   const sig = clone(sample[0]);
   sig.deal.ltc = 0.7;
   const s = scoreLead(leadFrom([sig]), { programs: ALL, now: NOW });
   const c = s.factors.find((f) => f.key === "criteria");
   assert.equal(c.points, 25);
   assert.match(c.reason, /box directo de Delta/);
-  assert.match(c.reason, /provisoria/);
+  assert.doesNotMatch(c.reason, /provisoria/);
 });
 
 test("LTC 78%: fuera del box directo (75%) pero colocable vía Alto (85%)", () => {
@@ -277,14 +292,18 @@ test("LTC 78%: fuera del box directo (75%) pero colocable vía Alto (85%)", () =
   assert.match(c.reason, /Alto/);
 });
 
-test("cash-out usa su propio LTV y el mínimo de $300K es alerta, no exclusión", () => {
+test("cash-out usa su propio LTV; debajo de $500K no entra al box directo pero puede colocarse vía lender", () => {
   const cash = MATRIX_PROGRAMS.find((p) => p.program === "Cash-out refi");
   const base = { product: "bridge", transaction: "cash_out_refi", loan_amount: 500_000, ltv: 0.68, fico: 720 };
   assert.equal(evaluateProgram(cash, base, [], { state: "FL" }).status, "no_califica");
   assert.equal(evaluateProgram(cash, { ...base, ltv: 0.6 }, [], { state: "FL" }).status, "califica");
   const small = evaluateProgram(cash, { ...base, ltv: 0.6, loan_amount: 200_000 }, [], { state: "FL" });
-  assert.equal(small.status, "revisar");
-  assert.match(small.reason, /mínimo de referencia/);
+  assert.equal(small.status, "no_califica");
+  assert.match(small.reason, /\$200,000 vs límite \$500,000/);
+  const placed = scoreLead(leadFrom([{ ...clone(sample[0]), deal: { ...sample[0].deal, loan_amount: 200_000 } }]), { programs: ALL, now: NOW });
+  assert.notEqual(placed.criteria_status, "no_califica");
+  const legacy = programsFromLendingMatrix(MATRIX_PROVISIONAL).find((p) => p.program === "Cash-out refi");
+  assert.equal(evaluateProgram(legacy, { ...base, ltv: 0.6, loan_amount: 200_000 }, [], { state: "FL" }).status, "revisar");
 });
 
 test("evidencia de Monid marca NO_CREDIT_DECISION en el score", () => {

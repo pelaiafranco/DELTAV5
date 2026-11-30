@@ -2,7 +2,7 @@
 // así cualquier puntaje histórico se puede reproducir y auditar.
 // Cambiar un número acá = nueva versión (subir SCORING_VERSION).
 
-export const SCORING_VERSION = "1.0.0";
+export const SCORING_VERSION = "1.1.0"; // 1.1.0: decisiones de Franco del 30/11/2026 (geografía, mínimo $500K)
 
 export const DEFAULT_CONFIG = Object.freeze({
   // Ponderaciones de Franco (punto de partida, suman 100).
@@ -37,9 +37,9 @@ export const DEFAULT_CONFIG = Object.freeze({
 
   geography: {
     // "florida_only": Delta presta solo en Florida (skill delta-lender-programs).
-    // "florida_plus": otros estados con al menos un lender documentado suman secondaryShare.
+    // "florida_plus": otros estados donde opera al menos un lender partner DOCUMENTADO (validated) suman secondaryShare.
     // "national":     la ubicación no filtra (solo pesa en el match de criterios).
-    mode: "florida_only",
+    mode: "florida_plus", // decisión de Franco 30/11/2026
     primaryStates: ["FL"],
     secondaryShare: 0.53, // ≈8 de 15
     outOfFootprintCap: 59, // en florida_only, fuera de FL no pasa de Monitoring
@@ -59,12 +59,12 @@ export const DEFAULT_CONFIG = Object.freeze({
   },
 
   size: {
-    // Bandas sobre loan amount (USD), alineadas con icp.json ($300K alerta de mínimo, $30M máximo típico).
-    // PROVISORIO: min_loan es una de las decisiones abiertas de la matriz; falta confirmar el sweet spot.
+    // Bandas sobre loan amount (USD): mínimo directo $500K (decisión de Franco 30/11/2026), $30M máximo típico.
+    // Debajo de $500K el deal solo se coloca vía lender, por eso suma menos.
     bands: [
       { min: 0, max: 75_000, share: 0.1 },
-      { min: 75_000, max: 300_000, share: 0.5 },
-      { min: 300_000, max: 5_000_000, share: 1.0 },
+      { min: 75_000, max: 500_000, share: 0.5 },
+      { min: 500_000, max: 5_000_000, share: 1.0 },
       { min: 5_000_000, max: 30_000_000, share: 0.8 },
       { min: 30_000_000, max: Infinity, share: 0.3 },
     ],

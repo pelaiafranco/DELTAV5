@@ -104,9 +104,9 @@ export function scoreGeography(lead, cfg, programs) {
     return { key: "geography", label: "Ubicación geográfica", points: max, max, reason: `${st} es mercado primario de Delta` + (lead.location.county ? ` (condado ${lead.location.county})` : ""), inputs: { ...lead.location }, missing: lead.location.county ? [] : ["location.county"] };
   }
   if (g.mode === "florida_plus") {
-    const covered = programs.some((p) => !p.states || p.states.includes(st));
+    const covered = programs.some((p) => p.validated && p.relationship !== "direct" && (!p.states || p.states.includes(st)));
     const pts = covered ? round1(max * g.secondaryShare) : 0;
-    return { key: "geography", label: "Ubicación geográfica", points: pts, max, reason: covered ? `${st}: fuera de Florida, con al menos un lender que opera ahí` : `${st}: ningún lender cargado opera ahí`, inputs: { state: st }, missing: [] };
+    return { key: "geography", label: "Ubicación geográfica", points: pts, max, reason: covered ? `${st}: fuera de Florida, con al menos un lender partner documentado que opera ahí` : `${st}: ningún lender partner documentado opera ahí`, inputs: { state: st }, missing: [] };
   }
   return { key: "geography", label: "Ubicación geográfica", points: 0, max, reason: `${st}: fuera del footprint (Delta presta solo en Florida)`, inputs: { state: st }, missing: [] };
 }
